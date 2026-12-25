@@ -9,9 +9,9 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#faf9f5,#121211);--panel:light-dark(#fff,#1f1e1d);--ink:light-dark(#1f1e1d,#f0eee6);--mut:light-dark(#6b6a65,#a8a69e);--line:light-dark(#e3e1d8,#363531);--ok:light-dark(#2f7d4f,#5fbf86);--warn:light-dark(#9a5b00,#e0a24a);--bad:light-dark(#b23a2a,#e8806f);--soft:light-dark(#f0eee6,#2a2927)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-text-size-adjust:100%}input{-webkit-user-select:auto;user-select:auto}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 ui-sans-serif,system-ui,-apple-system,sans-serif}
-main{max-width:520px;height:100%;min-height:440px;margin:0 auto;padding:10px 14px 12px;display:flex;flex-direction:column;gap:9px}
+main{max-width:520px;height:var(--vh,100%);overflow-y:auto;overscroll-behavior:none;min-height:440px;margin:0 auto;padding:10px 14px 12px;display:flex;flex-direction:column;gap:9px}
 h1,.big{font:400 25px/1.1 ui-serif,Georgia,serif;margin:0}p{margin:0}
 .mut{color:var(--mut);font-size:14px}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -20,17 +20,18 @@ button{min-height:44px;border:1px solid var(--line);background:var(--panel);bord
 button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 button:disabled{opacity:.5}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #con{border-radius:22px;font-size:14px;white-space:nowrap}#con::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:7px}#con.on::before{background:var(--ok)}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:var(--soft);border-radius:12px;padding:3px}
-nav button{border:0;background:none;min-height:40px;padding:2px;border-radius:9px}nav button[aria-selected=true]{background:light-dark(#fff,#403e3a);font-weight:600}
-#stage{flex:1 1 0;min-height:104px;position:relative;overflow:hidden}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:var(--soft);border-radius:12px;padding:3px}
+nav button{font-size:14px;border:0;background:none;min-height:40px;padding:2px;border-radius:9px}nav button[aria-selected=true]{background:light-dark(#fff,#403e3a);font-weight:600}
+#stage{touch-action:none;flex:1 1 0;min-height:104px;position:relative;overflow:hidden}
 #led{position:absolute;inset:0 auto 0 0;width:var(--lw,80px);background:#070707;border-radius:10px;touch-action:none;display:block}
-#led canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:10px}
+#led::after{content:"";position:absolute;inset:0;border-radius:10px;pointer-events:none;background:radial-gradient(circle closest-side,#0000 82%,#070707 100%) 0 0/calc(100%/32) calc(100%/64)}
+#led canvas{image-rendering:pixelated;position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:10px}
 #info{position:absolute;inset:0 0 0 calc(var(--lw,80px) + 16px);overflow-wrap:anywhere;display:flex;flex-direction:column;gap:5px;justify-content:center}#info .arr{display:flex;gap:8px;margin-top:8px}.arr button{flex:1;font-size:22px;line-height:1}
 .tab{display:grid;gap:8px}
 .chips{display:flex;gap:5px}.chips button{flex:1 1 auto;min-height:40px;padding:3px 6px;border-radius:20px;font-size:14px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sw{display:flex;justify-content:space-between}.sw button{width:42px;height:42px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line)}.sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
-.sl{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;font-size:14px}input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ink)}
+.sl{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;font-size:14px}input[type=range]{touch-action:none;width:100%;height:32px;margin:0;accent-color:var(--ink)}
 input[type=text],input[type=number]{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 11px}
 #thumbs{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}#thumbs button{padding:0;min-height:0;aspect-ratio:1/2;background:#070707;border-radius:6px;overflow:hidden;border:0}#thumbs button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}#thumbs canvas{width:100%;height:100%;display:block;image-rendering:pixelated}#thumbs i{aspect-ratio:1/2;border:1px dashed var(--line);border-radius:6px}
 #msg{min-height:20px;font-size:14px}#msg.bad{color:var(--bad)}
@@ -45,13 +46,14 @@ button.link{border:0;background:none;text-decoration:underline;text-underline-of
 </head>
 <body>
 <main>
-<header><h1>Pack lights</h1><button id="con">Connect</button></header>
+<header><h1>Pack lights 2</h1><button id="con">Connect</button></header>
 <nav role="tablist" id="nav"></nav>
-<section id="stage"><div id="led"><canvas id="cv" width="256" height="512" role="img" aria-label="Preview of the panel"></canvas></div>
+<section id="stage"><div id="led"><canvas id="cv" width="32" height="64" role="img" aria-label="Preview of the panel"></canvas></div>
 <div id="info"><div class="big" id="nm"></div><p class="mut" id="pos"></p><p id="use"></p><p class="mut" id="use2"></p><div class="arr"><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button></div></div></section>
-<section class="tab" id="t-looks"><div class="chips" id="packs"></div><div class="sw" id="pal1"></div><label class="sl">Speed<input type="range" id="speed" min="1" max="10"></label><label class="sl">Zoom<input type="range" id="size" min="0.7" max="1.6" step="0.1"></label><label class="sl">Brightness<input type="range" id="br1" min="1" max="10"></label></section>
+<section class="tab" id="t-looks"><div class="chips" id="packs"></div><div class="sw" id="pal1"></div><label class="sl">Speed<input type="range" id="speed" min="1" max="10"></label><label class="sl">Zoom<input type="range" id="size" min="0.7" max="1.6" step="0.1"></label><label class="sl">Color fill<input type="range" id="fill" min="1" max="10"></label><label class="sl">Brightness<input type="range" id="br1" min="1" max="10"></label></section>
 <section class="tab" id="t-name" hidden><input type="text" id="txt" maxlength="24" autocapitalize="characters" autocomplete="off" aria-label="Name or words" placeholder="Name or words"><div class="chips" id="lay"></div><div class="chips" id="fx"></div><div class="sw" id="pal2"></div><label class="sl">Speed<input type="range" id="tspeed" min="1" max="10"></label></section>
 <section class="tab" id="t-photo" hidden><button class="main" id="pick">Choose a photo or GIF</button><input type="file" id="file" accept="image/*" hidden><div class="chips" id="mot"></div><label class="sl">Zoom<input type="range" id="pz" min="1" max="5" step="0.05"></label><label class="sl">Punch<input type="range" id="pp" min="0" max="10"></label><label class="sl">Speed<input type="range" id="ps" min="1" max="10"></label></section>
+<section class="tab" id="t-live" hidden><p id="lv1"></p><p class="mut" id="lv2"></p><div class="chips" id="lgoal"></div><div class="sw" id="pal3"></div></section>
 <section class="tab" id="t-set" hidden><p class="mut">Save these to the panel and it cycles on its own, with your phone put away.</p><div id="thumbs"></div><div class="chips" id="secs"></div><div class="two"><button id="rm">Remove this one</button><button id="one">Show only this one</button></div></section>
 <section class="tab" id="t-power" hidden>
 <div class="card"><div class="big" id="left"></div><div id="bar"><b></b></div><p id="dies"></p><p class="mut" id="draw"></p></div>
@@ -65,8 +67,9 @@ button.link{border:0;background:none;text-decoration:underline;text-underline-of
 <p id="msg" role="status"></p>
 <footer id="foot"><button id="add">Add to set</button><button class="main" id="go"><span></span><b></b></button></footer>
 </main>
-<script src="looks.js?v=1"></script>
-<script src="panel.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="looks.js?v=4"></script>
+<script src="panel.js?v=4"></script>
+<script src="live.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

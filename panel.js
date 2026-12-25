@@ -1,8 +1,10 @@
 // Encoding pictures for the panel, and sending them over Bluetooth.
 // Wire format: iLEDColor service A950, as documented by set4npl/ledsign and zagi/iledcolor_small (both MIT).
 'use strict';
-const GAMMA = Uint8Array.from({ length: 256 }, (_, v) => Math.round(255 * (v / 255) ** 2.2));   // LEDs are linear; screens are not
-const forLed = (f) => Uint8Array.from(f, (v) => GAMMA[v]);
+// The panel darkens mid tones by itself, so pictures are lifted before sending. Fill 1..10 sets how much.
+const FILL = [1.8, 1.4, 1.15, 1, 0.87, 0.75, 0.63, 0.52, 0.43, 0.35], lutFor = (g) => Uint8Array.from({ length: 256 }, (_, v) => (v < 6 ? 0 : Math.round(255 * (v / 255) ** g)));
+const GAMMA = lutFor(2.2); let LIFT = lutFor(FILL[5]); const setFill = (n) => { LIFT = lutFor(FILL[n - 1]); };
+const forLed = (f) => { const o = new Uint8Array(f.length); for (let i = 0; i < o.length; i++) o[i] = LIFT[f[i]]; return o; };
 const join = (...parts) => { const o = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let i = 0; for (const p of parts) { o.set(p, i); i += p.length; } return o; };
 const u16 = (n) => [(n >> 8) & 255, n & 255], u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 const le16 = (n) => [n & 255, (n >> 8) & 255];
@@ -20,7 +22,7 @@ function quantize(frames, maxColors) {
     boxes.splice(bi, 1, box(b.p.slice(0, m)), box(b.p.slice(m)));
   }
   const map = new Map(), pal = boxes.map((b, i) => { const c = [0, 0, 0]; for (const q of b.p) { map.set(q[4], i); for (let j = 0; j < 3; j++) c[j] += q[j] * q[3]; } return c.map((v) => { const q = Math.round(v / b.n); return (q << 2) | (q >> 4); }); });
-  return { pal, idx: frames.map((f) => { const o = new Uint8Array(f.length / 3); for (let i = 0; i < o.length; i++) o[i] = map.get((f[i * 3] >> 2) << 12 | (f[i * 3 + 1] >> 2) << 6 | f[i * 3 + 2] >> 2); return o; }) };
+  const seen = new Map(); return { pal, idx: frames.map((f) => { if (seen.has(f)) return seen.get(f); const o = new Uint8Array(f.length / 3); for (let i = 0; i < o.length; i++) o[i] = map.get((f[i * 3] >> 2) << 12 | (f[i * 3 + 1] >> 2) << 6 | f[i * 3 + 2] >> 2); seen.set(f, o); return o; }) };
 }
 function lzw(px, min) {
   const clear = 1 << min, out = []; let acc = 0, n = 0, size = min + 1, next = clear + 2, dict = new Map(), cur = px[0];
@@ -35,11 +37,11 @@ function lzw(px, min) {
   put(cur); put(clear + 1); if (n) out.push(acc & 255);
   return out;
 }
-function writeGif(frames, delayMs, colors = 256) {
+function writeGif(frames, delayMs, colors = 96) {
   const { pal, idx } = quantize(frames, colors); let bits = 2; while (1 << bits < pal.length) bits++;
   const b = [...ascii('GIF89a'), ...le16(W), ...le16(H), 0x80 | (bits - 1) << 4 | (bits - 1), 0, 0]; for (let i = 0; i < 1 << bits; i++) b.push(...(pal[i] || [0, 0, 0]));
   b.push(0x21, 0xff, 11, ...ascii('NETSCAPE2.0'), 3, 1, 0, 0, 0);
-  for (const f of idx) { b.push(0x21, 0xf9, 4, 4, ...le16(Math.max(2, Math.round(delayMs / 10))), 0, 0, 0x2c, 0, 0, 0, 0, ...le16(W), ...le16(H), 0, bits); const d = lzw(f, bits); for (let i = 0; i < d.length; i += 255) { const c = d.slice(i, i + 255); b.push(c.length); for (const v of c) b.push(v); } b.push(0); }
+  const done = new Map(); for (const [i, f] of idx.entries()) { const ms = Array.isArray(delayMs) ? delayMs[i] : delayMs; b.push(0x21, 0xf9, 4, 4, ...le16(Math.max(2, Math.round(ms / 10))), 0, 0, 0x2c, 0, 0, 0, 0, ...le16(W), ...le16(H), 0, bits); const src = frames[i], d = done.get(src) || lzw(f, bits); done.set(src, d); for (let i = 0; i < d.length; i += 255) { const c = d.slice(i, i + 255); b.push(c.length); for (const v of c) b.push(v); } b.push(0); }
   b.push(0x3b); return Uint8Array.from(b);
 }
 
@@ -70,12 +72,12 @@ function program(tail, content) { const part = join([0, 0, 0, 0, ...u16(W), ...u
 const head = (type, frames, dwell) => [0, 0, 0, type, ...u16(frames), 0, 0, dwell, 0, 100, 0, 0, 0];
 const CAP_GIF = [0, 0, 0, 6, 0, 1, 0, 0x64, 4, 0, 0, 0x64, 0, 0];               // header one tested cap uses
 const MODES = ['gif', 'gif2', 'frames'], ROOM = 65000;
-function pack(show, mode, forSet) {
-  let fs = show.frames.map(forLed), delay = show.delay;
+async function pack(show, mode, forSet) {
+  let fs = [], delay = show.delay, t = Date.now(); for (let i = 0; i < show.n; i++) { fs.push(forLed(show.at(i))); if (Date.now() - t > 40) { await sleep(0); t = Date.now(); } }
   if (fs.length === 1 && !forSet) return program(head(1, 1, 5), fs[0]);
   if (fs.length === 1) { fs = [fs[0], fs[0]]; delay = 2500; }                      // a still in a set needs a length of its own
   if (mode === 'frames') { while (fs.length > 12) { fs = fs.filter((_, i) => i % 2 === 0); delay *= 2; } return program(head(2, fs.length, Math.max(1, Math.min(255, Math.round(delay / 20)))), join(...fs.map((f) => join(f, [0, 1])))); }
-  let gif = writeGif(fs, delay); for (const c of [96, 40]) if (gif.length > ROOM) gif = writeGif(fs, delay, c);
+  let gif = writeGif(fs, delay); for (const c of [48, 24]) if (gif.length > ROOM) gif = writeGif(fs, delay, c);
   while (gif.length > ROOM) { fs = fs.filter((_, i) => i % 2 === 0); delay *= 2; gif = writeGif(fs, delay, 96); }
   return program(mode === 'gif2' ? CAP_GIF : head(6, 1, 5), gif);
 }
@@ -84,7 +86,7 @@ function pack(show, mode, forSet) {
 const uuid = (s) => `0000${s}-0000-1000-8000-00805f9b34fb`, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 class PanelError extends Error { constructor(m, kind) { super(m); this.kind = kind; } }
 const Panel = {
-  dev: null, ctl: null, bulk: null, note: null, wait: null, size: 232, onState() {},
+  dev: null, ctl: null, bulk: null, note: null, wait: null, size: 232, rate: 60, onState() {},
   get live() { return !!this.dev?.gatt.connected && !!this.ctl; },
   heard(e) { const v = e.target.value, d = new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice(), w = this.wait; if (w && d[0] === 0x54 && d[1] === w.cmd) { this.wait = null; clearTimeout(w.t); w.ok(d); } },
   ask(ch, cmd, data, ms) {
@@ -107,16 +109,17 @@ const Panel = {
   bright(n) { return this.simple(0x09, [11 - n, 0, 0, 0, 0, 0, 0, 0, 0]); },     // n: 1 dim .. 10 bright; the panel counts the other way
   power(on) { return this.simple(0x0a, [on ? 1 : 0, 0, 0, 0, 0, 0, 0, 0, 0]); },
   wipe() { return this.simple(0x02, [0]); },
-  async body(p, start, tick) {
+  async body(p, start, tick, hold) {
     const st = (await start())[4]; if (st === 3) { tick(1); return 'stored'; } if (st === 2) throw new PanelError("The panel's memory is full.", 'full'); if (st !== 1) throw new PanelError(`The panel refused it (${st}).`, 'refused');
-    for (let o = 0, i = 0; o < p.bytes.length; o += this.size, i++) { const c = p.bytes.subarray(o, o + this.size), a = await this.ask(this.bulk, 0x00, join(u32(i), u16(c.length), c), 3000); if (a[8] !== 1) throw new PanelError(`The panel refused part ${i + 1} (${a[8]}).`, 'refused'); tick(Math.min(1, (o + this.size) / p.bytes.length)); }
+    const t0 = Date.now(); let n = 0; for (let o = 0, i = 0; o < p.bytes.length; o += this.size, i++) { const c = p.bytes.subarray(o, o + this.size), a = await this.ask(this.bulk, 0x00, join(u32(i), u16(c.length), c), 3000); if (a[8] !== 1) throw new PanelError(`The panel refused part ${i + 1} (${a[8]}).`, 'refused'); tick(Math.min(1, (o + this.size) / p.bytes.length)); n++; }
+    if (n > 8) this.rate = (Date.now() - t0) / n; if (hold) await hold();
     if ((await this.ask(this.bulk, 0x01, [1], 8000))[4] !== 1) throw new PanelError('The panel refused the finished file.', 'refused'); return 'sent';
   },
   // Lost data usually means the pieces were too big for this phone, so retry smaller before giving up.
   async retry(job, tick) {
     for (;;) try { if (!this.live) await this.open(); return await job(); } catch (e) { const s = { 232: 170, 170: 100, 100: 20 }[this.size]; if (e.kind !== 'lost' || !s) { if (e.kind === 'lost') this.size = 232; throw e; } this.size = s; tick(0); try { this.dev.gatt.disconnect(); } catch { /* closed */ } this.ctl = null; await sleep(900); }
   },
-  show(p, tick) { return this.retry(() => this.body(p, () => this.ask(this.ctl, 0x06, [...u32(p.id), ...u32(p.bytes.length), 0, 0, 0], 4000), tick), tick); },
+  show(p, tick, hold) { return this.retry(() => this.body(p, () => this.ask(this.ctl, 0x06, [...u32(p.id), ...u32(p.bytes.length), 0, 0, 0], 4000), tick, hold), tick); },
   playlist(list, tick) {
     return this.retry(async () => { const all = list.reduce((a, q) => a + q.p.bytes.length, 0); let done = 0;
       for (const [i, { p, times }] of list.entries()) { await this.body(p, () => this.ask(this.ctl, 0x03, [list.length, i, ...u32(p.id), ...u32(p.bytes.length), times, 0, 0, 0], 4000), (f) => tick((done + f * p.bytes.length) / all)); done += p.bytes.length; }

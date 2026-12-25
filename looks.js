@@ -43,10 +43,10 @@ function blocks(text) {
 const LAYOUTS = ['Blocks', 'Sideways', 'Scroll', 'One by one'], EFFECTS = ['Flow', 'Pulse', 'Sparkle', 'On waves'];
 function textLook(o) {
   const s = cleanText(o.text) || 'HELLO', len = [...s].length, chars = [...s], fx = EFFECTS[o.fx], lay = LAYOUTS[o.layout];
-  let n = 24, mask;
+  let n = 36, mask;
   if (lay === 'Blocks') { const m = blocks(s); mask = () => m; }
   else if (lay === 'Sideways') { const sx = max(1, min(5, floor(H / (6 * len - 1)))), sy = min(4, sx + 2), w = len * 6 * sx - sx, y0 = floor((H - w) / 2), x0 = floor((W - 7 * sy) / 2); mask = () => (x, y) => inLine(chars, y - y0, W - 1 - x - x0, sx, sy, sx); }
-  else if (lay === 'Scroll') { const w = len * 24 + H; n = min(72, max(24, Math.ceil(w / 4))); mask = (t) => (x, y) => inLine(chars, y - H + t * w, W - 1 - x - 2, 4, 4, 4); }
+  else if (lay === 'Scroll') { const w = len * 24 + H; n = min(90, max(24, Math.ceil(w / 3))); mask = (t) => (x, y) => inLine(chars, y - H + t * w, W - 1 - x - 2, 4, 4, 4); }
   else { const l = chars.filter((c) => c !== ' '); n = min(72, l.length * 6); mask = (t) => { const q = t * l.length + 1e-6, c = l[min(l.length - 1, floor(q))], z = 5 + min(1, fr(q) * 3); return (x, y) => ink(c, floor((x - 15.5) / z + 2.5), floor((y - 31.5) / (z + 1) + 3.5)); }; }
   const wave = LOOKS.find((q) => q.id === 'ribbons');
   return { n, at: (t) => { const m = mask(t), back = fx === 'On waves' ? wave.at(t) : null; return (x, y) => {
@@ -69,14 +69,14 @@ const beat = (t) => (1 - fr(t * 2)) ** 2;                                       
 const LOOKS = [
   // ===== Decadence =====
   { id: 'disco', name: 'Mile High Disco', pack: 'Decadence', pal: 0, at: (t) => (x, y) => {
-    const dx = x, dy = y + 13, r = hypot(dx, dy), R = 11.5, top = 27 - ridge(x + 40, 1) * 1.15;
-    if (y > top) return [0.05, 0.16 + 0.12 * clamp((y - top) / 12), snowcap(y - top, x) * 0.9 + 0.0];
-    if (r < R) { const lat = Math.asin(dy / R), c = cos(lat) || 0.01, lon = Math.asin(clamp(dx / (R * c), -1, 1)) + TAU * t, la = floor(lat * 4.2), lo = floor(lon / TAU * 16), s = rnd(la * 31 + ((lo % 16) + 16) % 16); return [s + t, 0.28 + 0.72 * s * s, s > 0.82 ? 0.85 : 0.15]; }
+    const dx = x, dy = y + 13, r = hypot(dx, dy), R = 13.6, top = 29 - ridge(x + 40, 1) * 1.1;
+    if (y > top) return [0.05, 0.42 - 0.2 * clamp((y - top) / 20) + 0.5 * snowcap(y - top, x), snowcap(y - top, x) * 0.9];
+    if (r < R) { const lat = Math.asin(dy / R), c = cos(lat) || 0.01, lon = Math.asin(clamp(dx / (R * c), -1, 1)) + TAU * t / 2, v = lat * 3.3 + 9.5, u = lon / TAU * 16 + 80, la = floor(v), lo = floor(u) % 8, s = rnd(la * 31 + lo * 7); if (fr(v) < 0.24 || (fr(u) < 0.2 && abs(dx) < 9)) return [0, 0.05, 0]; return s > 0.8 ? [0, 1, 1] : [floor(s * 5) / 4 + 0.02, s > 0.4 ? 1 : 0.72, 0]; }
     if (abs(dx) < 0.6 && dy < 0) return [0, 0.5, 0.8];
-    const a = Math.atan2(dy, dx); return [a / TAU + t, max(0, cos(a * 8 + TAU * t)) ** 5 * 0.75 * clamp(1.25 - r / 44), 0];
+    const a = Math.atan2(dy, dx); const q = cos(a * 7 + TAU * t); return [floor(((a / TAU + 1) * 7 + t) % 7) / 3, q > 0.55 ? 1 : 0, 0];
   } },
   { id: 'peaks', name: 'Dancing Peaks', pack: 'Decadence', pal: 6, at: (t) => (x, y) => {
-    for (let k = 2; k >= 0; k--) { const b = 0.5 + 0.5 * sin(TAU * (t * (k === 1 ? 2 : 1) + k / 3 + floor(x / 11 + 5) * 0.21)), top = -6 + k * 13 + 12 - ridge(x + 30 + k * 17, k) * (0.6 + 0.9 * b); if (y > top) return [k / 3 + (y - top) / 60, (y - top < 1.2 ? 1 : 0.62 - k * 0.12) * clamp(1 - (y - top) / 46, 0.25), snowcap(y - top, x) * (k === 0 ? 0.8 : 0.25)]; }
+    for (let k = 2; k >= 0; k--) { const b = 0.5 + 0.5 * sin(TAU * (t * (k === 1 ? 2 : 1) + k / 3 + floor(x / 11 + 5) * 0.21)), top = -6 + k * 13 + 12 - ridge(x + 30 + k * 17, k) * (0.6 + 0.9 * b); if (y > top) return [k / 3 + (y - top) / 60, (y - top < 1.2 ? 1 : 0.92 - k * 0.12) * clamp(1 - (y - top) / 60, 0.45), snowcap(y - top, x) * (k === 0 ? 0.8 : 0.25)]; }
     const s = rnd(floor(x + 50) * 13 + floor(y + 50) * 57); return [0.7, s > 0.975 ? 0.5 + 0.5 * sin(TAU * (t + s * 40)) : 0, 1];
   } },
   { id: 'msound', name: 'Mountain Soundwave', pack: 'Decadence', pal: 0, at: (t) => (x, y) => {
@@ -88,9 +88,9 @@ const LOOKS = [
     const g = (t - 10 / 12) * 6; return (x, y) => { const on = inLine('20', x + 14, y + 25, 2.6, 3.3, 2) || inLine('27', x + 14, y - 2, 2.6, 3.3, 2); if (on) return [0.3, 1, 0.8 * (1 - g)]; const v = max(burst(x, y, 0, -4, clamp(0.18 + g * 0.8), 1, 34), burst(x, y, 0, 6, clamp(0.18 + g * 0.8), 5, 24)); return [rnd(floor(x / 6) + floor(y / 6) * 9), v, 0.1]; }; } },
   { id: 'fire', name: 'Fireworks', pack: 'Decadence', pal: 5, n: 30, at: (t) => { const F = [[-7, -16, 0, 15], [7, -4, 0.27, 14], [-4, 8, 0.52, 13], [6, -20, 0.76, 14]]; return (x, y) => { let v = 0, c = 0; F.forEach(([a, b, o, r], i) => { const q = burst(x, y, a, b, fr(t + 1 - o), i * 1.7, r); if (q > v) { v = q; c = i / 4 + 0.05; } }); return [c + hypot(x, y) / 200, v, v > 0.85 ? 0.5 : 0]; }; } },
   { id: 'champ', name: 'Champagne', pack: 'Decadence', pal: 1, at: (t) => { const B = Array.from({ length: 26 }, (_, i) => { const k = 1 + (i % 2), y = 38 - fr(rnd(i) + t * k) * 76; return [rnd(i + 50) * 34 - 17 + 1.6 * sin(TAU * (t + rnd(i + 9))), y, 0.8 + 1.9 * rnd(i + 80)]; }); return (x, y) => { let v = 0, w = 0; for (const [a, b, r] of B) { const d = hypot(x - a, y - b); if (d < r + 0.8) { const q = r < 1.4 ? glow(d, r) : max(glow(abs(d - r), 0.65), 0.15); if (q > v) { v = q; w = hypot(x - a + r / 2, y - b + r / 2) < 0.9 ? 0.9 : 0.15; } } } const top = -27 + 1.4 * sin(x / 4 + TAU * t); return y < top + 2 && y > top - 1 ? [0.35, 0.9, 0.6] : [0.02 + v * 0.3, max(v, y > top ? 0.2 + 0.12 * (y / 32) : 0), w]; }; } },
-  { id: 'stack', name: 'Bass Stack', pack: 'Decadence', pal: 3, at: (t) => { const b = beat(t); return (x, y) => { const cy = y < 0 ? -16 : 16, r = hypot(x, y - cy) / (1 + 0.13 * b), up = y < 0 ? 0 : 0.35; if (abs(x) > 15 || abs(y - cy) > 15) return [up, 0.12, 0]; if (r < 3.4) return [up + 0.1, 0.45 + 0.55 * b, 0.6 * b]; if (r < 9.5) return [up + r / 30, (0.12 + 0.75 * b) * (0.35 + 0.65 * tri(r / 3 - fr(t * 2))), 0]; if (r < 11.6) return [up + 0.4, 0.35 + 0.65 * b, 0.25]; if (r < 13) return [up, 0.05, 0]; const s = hypot(abs(x) - 13, abs(y - cy) - 13); return [up, s < 1 ? 0.5 : 0.1, 0.5]; }; } },
+  { id: 'stack', name: 'Bass Stack', pack: 'Decadence', pal: 3, at: (t) => { const b = beat(t); return (x, y) => { const cy = y < 0 ? -16 : 16, r = hypot(x, y - cy) / (1 + 0.13 * b), up = y < 0 ? 0 : 0.35; if (abs(x) > 15 || abs(y - cy) > 15) return [up, 0.2, 0]; if (r < 3.4) return [up + 0.1, 0.45 + 0.55 * b, 0.6 * b]; if (r < 9.5) return [up + r / 30, (0.35 + 0.6 * b) * (0.4 + 0.6 * tri(r / 3 - fr(t * 2))), 0]; if (r < 11.6) return [up + 0.4, 0.35 + 0.65 * b, 0.25]; if (r < 13) return [up, 0.05, 0]; const s = hypot(abs(x) - 13, abs(y - cy) - 13); return [up, s < 1 ? 0.5 : 0.1, 0.5]; }; } },
   { id: 'deco', name: 'Gold Deco', pack: 'Decadence', pal: 1, at: (t) => (x, y) => { let best = 99; for (let j = 6; j >= -5; j--) { const cy = j * 8 + 4, off = ((j % 2) + 2) % 2 * 8, cx = Math.round((x - off) / 16) * 16 + off, d = hypot(x - cx, y - cy); if (d < 8.6 && y <= cy + 0.5) { best = d; const l = fr(d / 2.9 - t); return [d / 18 + j * 0.05, (l < 0.42 ? 0.95 : 0.06) * (d > 7.8 ? 0.4 : 1), l < 0.12 ? 0.4 : 0]; } } return [0, 0, 0]; } },
-  { id: 'snow', name: 'Snow Night', pack: 'Decadence', pal: 2, n: 30, at: (t) => { const S = Array.from({ length: 34 }, (_, i) => [rnd(i) * 34 - 17 + 1.5 * sin(TAU * (t + rnd(i + 5))), fr(rnd(i + 30) + t * (1 + i % 2)) * 70 - 35, i % 3 ? 0.55 : 0.95]); return (x, y) => { for (const [a, b, r] of S) if (hypot(x - a, y - b) < r + 0.15) return [0.6, r > 0.6 ? 1 : 0.6, 0.95]; const top = 22 - ridge(x + 30, 3); if (y > top) return [0.1, 0.22, snowcap(y - top, x) * 0.7]; const c = -14 + 6 * sin(x / 7 + TAU * t) + 3 * sin(x / 3.4 - TAU * t); return [0.35 + x / 80, y > c ? 0.75 * clamp(1 - (y - c) / 22) : 0.75 * glow(c - y, 2), 0]; }; } },
+  { id: 'snow', name: 'Snow Night', pack: 'Decadence', pal: 2, n: 30, at: (t) => { const S = Array.from({ length: 34 }, (_, i) => [rnd(i) * 34 - 17 + 1.5 * sin(TAU * (t + rnd(i + 5))), fr(rnd(i + 30) + t * (1 + i % 2)) * 70 - 35, i % 3 ? 0.55 : 0.95]); return (x, y) => { for (const [a, b, r] of S) if (hypot(x - a, y - b) < r + 0.15) return [0.6, r > 0.6 ? 1 : 0.6, 0.95]; const top = 22 - ridge(x + 30, 3); if (y > top) return [0.1, 0.34 + 0.4 * snowcap(y - top, x), snowcap(y - top, x) * 0.8]; const c = -14 + 6 * sin(x / 7 + TAU * t) + 3 * sin(x / 3.4 - TAU * t); return [0.35 + x / 80, y > c ? 0.75 * clamp(1 - (y - c) / 22) : 0.75 * glow(c - y, 2), 0]; }; } },
   // ===== EDM =====
   { id: 'eq', name: 'Equalizer', pack: 'EDM', pal: 5, at: (t) => (x, y) => { const X = x + 16, i = floor(X / 4), gap = X - i * 4 > 3, Y = floor((31.5 - y) / 3), gy = fr((31.5 - y) / 3) < 0.34, h = 3 + 17 * (0.5 + 0.3 * sin(TAU * (t * (1 + i % 3) + rnd(i))) + 0.2 * sin(TAU * (t * 3 + rnd(i + 9)))); if (gap || gy) return [0, 0, 0]; return Y < h ? [0.36 - Y / 60, 0.95, 0] : Y === floor(h) + 2 ? [0.9, 0.9, 0.8] : [0, 0.04, 0]; } },
   { id: 'tunnel', name: 'Tunnel', pack: 'EDM', pal: 0, at: (t) => (x, y) => { const d = max(abs(x) * 1.9, abs(y)) + 0.6, z = 7 * Math.log2(34 / d), l = fr(z / 2.4 + 2 * t); return [z / 14 - t + 1, (l < 0.4 ? 1 : 0.05) * clamp(d / 12), 0]; } },
@@ -115,21 +115,21 @@ const LOOKS = [
 const PACKS = ['Decadence', 'EDM', 'Waves'];
 
 // ---------- turn a saved item into frames ----------
-function paint(look, pal, size) {
-  const n = look.n || 24, out = [], k = look.flat ? 1 : size || 1, isText = !look.id;
-  for (let i = 0; i < n; i++) {
+function painter(look, pal, size) {
+  const n = look.n || 36, k = look.flat ? 1 : size || 1, isText = !look.id;
+  return (i) => {
     const s = look.at(i / n, i), f = new Uint8ClampedArray(W * H * 3);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const [p, b, w] = isText ? s(x, y) : s((x - 15.5) / k, (y - 31.5) / k), o = (y * W + x) * 3; if (!(b > 0)) continue;
       const c = color(pal, p), q = clamp(w), v = clamp(b); for (let j = 0; j < 3; j++) f[o + j] = (c[j] + (255 - c[j]) * q) * v;
     }
-    out.push(f);
-  }
-  return out;
+    return f;
+  };
 }
-const pace = (speed) => [220, 180, 150, 125, 105, 90, 75, 62, 50, 40][speed - 1];
+const pace = (speed) => [360, 290, 230, 180, 140, 110, 90, 70, 55, 45][speed - 1];
+// Frames are drawn only when asked for, so swiping stays quick.
 function build(it) {
-  if (it.k === 'pic') return { frames: it.frames, delay: it.frames.length > 1 ? pace(it.speed) : 1000 };
+  if (it.k === 'pic') return { n: it.frames.length, at: (i) => it.frames[i], delay: it.frames.length > 1 ? pace(it.speed) : 1000 };
   const look = it.k === 'text' ? textLook(it) : LOOKS.find((l) => l.id === it.id);
-  return { frames: paint(look, it.pal, it.size), delay: Math.round(pace(it.speed) * (look.slow || 1)) };
+  const draw = painter(look, it.pal, it.size), done = []; return { n: look.n || 36, at: (i) => (done[i] ||= draw(i)), delay: Math.round(pace(it.speed) * (look.slow || 1)) };
 }
