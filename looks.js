@@ -69,11 +69,18 @@ const beat = (t) => (1 - fr(t * 2)) ** 2;                                       
 const LOOKS = [
   // ===== Decadence =====
   { id: 'disco', name: 'Mile High Disco', pack: 'Decadence', pal: 0, at: (t) => (x, y) => {
-    const dx = x, dy = y + 13, r = hypot(dx, dy), R = 13.6, top = 29 - ridge(x + 40, 1) * 1.1;
-    if (y > top) return [0.05, 0.42 - 0.2 * clamp((y - top) / 20) + 0.5 * snowcap(y - top, x), snowcap(y - top, x) * 0.9];
-    if (r < R) { const lat = Math.asin(dy / R), c = cos(lat) || 0.01, lon = Math.asin(clamp(dx / (R * c), -1, 1)) + TAU * t / 2, v = lat * 3.3 + 9.5, u = lon / TAU * 16 + 80, la = floor(v), lo = floor(u) % 8, s = rnd(la * 31 + lo * 7); if (fr(v) < 0.24 || (fr(u) < 0.2 && abs(dx) < 9)) return [0, 0.05, 0]; return s > 0.8 ? [0, 1, 1] : [floor(s * 5) / 4 + 0.02, s > 0.4 ? 1 : 0.72, 0]; }
-    if (abs(dx) < 0.6 && dy < 0) return [0, 0.5, 0.8];
-    const a = Math.atan2(dy, dx); const q = cos(a * 7 + TAU * t); return [floor(((a / TAU + 1) * 7 + t) % 7) / 3, q > 0.55 ? 1 : 0, 0];
+    // Every light stays on: seams and gaps between beams are dimmer colors, never black, so nothing looks dead on the panel.
+    const dx = x, dy = y + 13, r = hypot(dx, dy), R = 14.2, top = 27 - ridge(x + 40, 1) * 1.1;
+    if (y > top) { const d = y - top, s = snowcap(d, x); return [0.36 - 0.3 * clamp(d / 18), s ? 1 : 0.95 - 0.3 * clamp(d / 24), s]; }
+    if (r < R) {
+      const row = floor((dy + 14) / 4), mid = row * 4 - 12, hw = Math.sqrt(R * R - mid * mid), u = (Math.asin(clamp(dx / hw, -1, 1)) / TAU + t / 2) * 16 + 32 + (row % 2) * 0.5, col = floor(u) % 8, s = rnd(row * 31 + col * 7 + 3);
+      const seam = fr((dy + 14) / 4) > 0.75 || (fr(u) < 0.22 && abs(dx) < hw * 0.75), flash = max(0, cos(TAU * (t * 2 + s * 9))) ** 6, w = s > 0.8 ? 1 : flash * 0.9;
+      return [(floor(s * 47) % 3) / 3, seam ? 0.5 : 1, seam ? 0 : w];
+    }
+    if (r < R + 1.1) return [0, 0, 0];                                            // a thin outline lifts the ball off the beams
+    if (abs(dx) < 1.1 && dy < 0) return [0, 0.9, 1];
+    const q = (Math.atan2(dy, dx) / TAU + 1) * 6 + t * 3, i = Math.round(q), e = abs(q - i) * 2;   // six beams, one solid color each
+    return [(i % 3) / 3, e < 0.62 ? 1 : 0.42, 0];
   } },
   { id: 'peaks', name: 'Dancing Peaks', pack: 'Decadence', pal: 6, at: (t) => (x, y) => {
     for (let k = 2; k >= 0; k--) { const b = 0.5 + 0.5 * sin(TAU * (t * (k === 1 ? 2 : 1) + k / 3 + floor(x / 11 + 5) * 0.21)), top = -6 + k * 13 + 12 - ridge(x + 30 + k * 17, k) * (0.6 + 0.9 * b); if (y > top) return [k / 3 + (y - top) / 60, (y - top < 1.2 ? 1 : 0.92 - k * 0.12) * clamp(1 - (y - top) / 60, 0.45), snowcap(y - top, x) * (k === 0 ? 0.8 : 0.25)]; }

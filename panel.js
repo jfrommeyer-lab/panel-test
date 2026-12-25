@@ -100,11 +100,21 @@ const Panel = {
     const o = { optionalServices: [uuid('a950')] }, dev = await navigator.bluetooth.requestDevice(all ? { ...o, acceptAllDevices: true } : { ...o, filters: [{ namePrefix: 'iledcolor' }, { namePrefix: 'iledeyes' }] });
     if (dev !== this.dev) dev.addEventListener('gattserverdisconnected', () => dev === this.dev && this.dropped()); this.dev = dev; await this.open();
   },
-  async open() {
-    const svc = await (await this.dev.gatt.connect()).getPrimaryService(uuid('a950')), ctl = await svc.getCharacteristic(uuid('a951')), bulk = await svc.getCharacteristic(uuid('a952')), note = await svc.getCharacteristic(uuid('a953'));
-    if (note !== this.note) { note.addEventListener('characteristicvaluechanged', (e) => this.heard(e)); this.note = note; } await note.startNotifications();
-    await this.ask(ctl, 0x0d, [0], 3000); await this.ask(ctl, 0x0f, [0, 0, 0, 0, 0, 0], 3000); this.ctl = ctl; this.bulk = bulk; this.onState();
+  // A phone will wait forever for a panel that is off, so every step has a time limit, and a failed try lets go of the panel.
+  // Without letting go, a half-made link keeps the panel out of the pick list.
+  open() { return this.opening ||= this.link().finally(() => { this.opening = null; this.onState(); }); },
+  async link() {
+    const dev = this.dev, turn = this.turn = (this.turn || 0) + 1, away = () => new PanelError("Couldn't reach the panel.", 'away');
+    const within = (job, ms) => { let t; return Promise.race([job, new Promise((_, no) => { t = setTimeout(() => no(away()), ms); })]).finally(() => clearTimeout(t)); };
+    setTimeout(() => this.onState());
+    try {
+      const joined = dev.gatt.connect(); joined.then(() => { if (this.turn !== turn || this.gaveUp === turn) dev.gatt.disconnect(); }, () => {});
+      const server = await within(joined, 9000), svc = await within(server.getPrimaryService(uuid('a950')), 6000), get = (c) => within(svc.getCharacteristic(uuid(c)), 6000), ctl = await get('a951'), bulk = await get('a952'), note = await get('a953');
+      if (note !== this.note) { note.addEventListener('characteristicvaluechanged', (e) => this.heard(e)); this.note = note; } await within(note.startNotifications(), 6000);
+      await this.ask(ctl, 0x0d, [0], 3000); await this.ask(ctl, 0x0f, [0, 0, 0, 0, 0, 0], 3000); this.ctl = ctl; this.bulk = bulk;
+    } catch (e) { this.gaveUp = turn; this.ctl = null; try { dev.gatt.disconnect(); } catch { /* closed */ } throw e instanceof PanelError ? e : away(); }
   },
+  forget() { try { this.dev?.gatt.disconnect(); } catch { /* closed */ } this.dev = this.ctl = null; this.onState(); },
   async simple(cmd, data) { if (!this.live) await this.open(); const r = await this.ask(this.ctl, cmd, data, 3000); return r[4]; },
   bright(n) { return this.simple(0x09, [11 - n, 0, 0, 0, 0, 0, 0, 0, 0]); },     // n: 1 dim .. 10 bright; the panel counts the other way
   power(on) { return this.simple(0x0a, [on ? 1 : 0, 0, 0, 0, 0, 0, 0, 0, 0]); },
