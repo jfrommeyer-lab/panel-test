@@ -4,232 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Panel test</title>
+<meta name="apple-mobile-web-app-title" content="Pack lights">
+<title>Pack lights</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#faf9f5,#121211);--panel:light-dark(#fff,#1f1e1d);--ink:light-dark(#1f1e1d,#f0eee6);--mut:light-dark(#6b6a65,#a8a69e);--line:light-dark(#e3e1d8,#363531);--ok:light-dark(#2f7d4f,#5fbf86);--bad:light-dark(#b23a2a,#e8806f);--soft:light-dark(#f0eee6,#2a2927)}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+:root{color-scheme:light dark;--bg:light-dark(#faf9f5,#121211);--panel:light-dark(#fff,#1f1e1d);--ink:light-dark(#1f1e1d,#f0eee6);--mut:light-dark(#6b6a65,#a8a69e);--line:light-dark(#e3e1d8,#363531);--ok:light-dark(#2f7d4f,#5fbf86);--warn:light-dark(#9a5b00,#e0a24a);--bad:light-dark(#b23a2a,#e8806f);--soft:light-dark(#f0eee6,#2a2927)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif}
-main{max-width:520px;min-height:100%;margin:0 auto;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
-header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-h1{font:400 26px/1.1 ui-serif,Georgia,serif;margin:0}
-h2{font-size:18px;line-height:1.3;margin:0 0 4px}p{margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 ui-sans-serif,system-ui,-apple-system,sans-serif}
+main{max-width:520px;height:100%;min-height:440px;margin:0 auto;padding:10px 14px 12px;display:flex;flex-direction:column;gap:9px}
+h1,.big{font:400 25px/1.1 ui-serif,Georgia,serif;margin:0}p{margin:0}
 .mut{color:var(--mut);font-size:14px}
-#led{display:block;width:100%;aspect-ratio:2;background:#070707;border-radius:12px}
-#dots{display:flex;gap:5px}#dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}
-#dots .ok{background:var(--ok)}#dots .bad{background:var(--bad)}#dots .now{background:var(--ink)}
-#bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}#bar b{display:block;height:100%;width:0;background:var(--ink)}
-#acts{display:grid;gap:8px;margin-top:auto}
-button{font:inherit;color:inherit;min-height:50px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 12px;cursor:pointer}
 button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
-button.link{border:0;background:none;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-size:14px;color:var(--mut)}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-textarea{width:100%;height:92px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px}
+button:disabled{opacity:.5}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#con{border-radius:22px;font-size:14px;white-space:nowrap}#con::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:7px}#con.on::before{background:var(--ok)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:var(--soft);border-radius:12px;padding:3px}
+nav button{border:0;background:none;min-height:40px;padding:2px;border-radius:9px}nav button[aria-selected=true]{background:light-dark(#fff,#403e3a);font-weight:600}
+#stage{flex:1 1 0;min-height:104px;position:relative;overflow:hidden}
+#led{position:absolute;inset:0 auto 0 0;width:var(--lw,80px);background:#070707;border-radius:10px;touch-action:none;display:block}
+#led canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:10px}
+#info{position:absolute;inset:0 0 0 calc(var(--lw,80px) + 16px);overflow-wrap:anywhere;display:flex;flex-direction:column;gap:5px;justify-content:center}#info .arr{display:flex;gap:8px;margin-top:8px}.arr button{flex:1;font-size:22px;line-height:1}
+.tab{display:grid;gap:8px}
+.chips{display:flex;gap:5px}.chips button{flex:1 1 auto;min-height:40px;padding:3px 6px;border-radius:20px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{display:flex;justify-content:space-between}.sw button{width:42px;height:42px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line)}.sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.sl{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;font-size:14px}input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ink)}
+input[type=text],input[type=number]{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 11px}
+#thumbs{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}#thumbs button{padding:0;min-height:0;aspect-ratio:1/2;background:#070707;border-radius:6px;overflow:hidden;border:0}#thumbs button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}#thumbs canvas{width:100%;height:100%;display:block;image-rendering:pixelated}#thumbs i{aspect-ratio:1/2;border:1px dashed var(--line);border-radius:6px}
+#msg{min-height:20px;font-size:14px}#msg.bad{color:var(--bad)}
+footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#go{position:relative;overflow:hidden;min-height:50px}#go b{position:absolute;inset:auto 0 0 0;height:5px;width:0;background:var(--ok)}
+#t-power{flex:1;align-content:start;gap:11px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.card .big{font-size:36px}
+#bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;margin:10px 0 6px}#bar b{display:block;height:100%;background:var(--ok)}#bar b.warn{background:var(--warn)}#bar b.bad{background:var(--bad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two label{font-size:14px;color:var(--mut)}.two input{margin-top:3px;color:var(--ink)}.in{display:flex;gap:6px}
+button.link{border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-size:14px;color:var(--mut)}
+@media(max-width:400px){.chips{gap:4px}.chips button{font-size:13px;padding:3px 4px}.sw button{width:38px;height:38px}}
+@media(max-height:640px){main{gap:6px;padding:7px 14px 8px}h1{font-size:22px}header button,nav button{min-height:36px}.tab{gap:5px}.chips button{min-height:36px}.sw button{width:36px;height:36px}input[type=range]{height:27px}#go,#foot button{min-height:44px}.arr button{min-height:40px}#info{gap:3px}#info .arr{margin-top:4px}#info .big{font-size:21px}.card{padding:9px 13px}.card .big{font-size:29px}#t-power{gap:7px}#t-power .mut{font-size:13px}button.link{min-height:34px}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Panel test</h1><span class="mut" id="state" role="status">Not connected</span></header>
-<canvas id="led" role="img" aria-label="What the panel should show"></canvas>
-<div id="dots" aria-hidden="true"></div>
-<div id="bar" hidden><b></b></div>
-<div aria-live="polite"><h2 id="head"></h2><p id="text"></p></div>
-<textarea id="out" readonly aria-label="Results" hidden></textarea>
-<div id="acts"></div>
+<header><h1>Pack lights</h1><button id="con">Connect</button></header>
+<nav role="tablist" id="nav"></nav>
+<section id="stage"><div id="led"><canvas id="cv" width="256" height="512" role="img" aria-label="Preview of the panel"></canvas></div>
+<div id="info"><div class="big" id="nm"></div><p class="mut" id="pos"></p><p id="use"></p><p class="mut" id="use2"></p><div class="arr"><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button></div></div></section>
+<section class="tab" id="t-looks"><div class="chips" id="packs"></div><div class="sw" id="pal1"></div><label class="sl">Speed<input type="range" id="speed" min="1" max="10"></label><label class="sl">Zoom<input type="range" id="size" min="0.7" max="1.6" step="0.1"></label><label class="sl">Brightness<input type="range" id="br1" min="1" max="10"></label></section>
+<section class="tab" id="t-name" hidden><input type="text" id="txt" maxlength="24" autocapitalize="characters" autocomplete="off" aria-label="Name or words" placeholder="Name or words"><div class="chips" id="lay"></div><div class="chips" id="fx"></div><div class="sw" id="pal2"></div><label class="sl">Speed<input type="range" id="tspeed" min="1" max="10"></label></section>
+<section class="tab" id="t-photo" hidden><button class="main" id="pick">Choose a photo or GIF</button><input type="file" id="file" accept="image/*" hidden><div class="chips" id="mot"></div><label class="sl">Zoom<input type="range" id="pz" min="1" max="5" step="0.05"></label><label class="sl">Punch<input type="range" id="pp" min="0" max="10"></label><label class="sl">Speed<input type="range" id="ps" min="1" max="10"></label></section>
+<section class="tab" id="t-set" hidden><p class="mut">Save these to the panel and it cycles on its own, with your phone put away.</p><div id="thumbs"></div><div class="chips" id="secs"></div><div class="two"><button id="rm">Remove this one</button><button id="one">Show only this one</button></div></section>
+<section class="tab" id="t-power" hidden>
+<div class="card"><div class="big" id="left"></div><div id="bar"><b></b></div><p id="dies"></p><p class="mut" id="draw"></p></div>
+<label class="sl">Brightness<input type="range" id="br2" min="1" max="10"></label>
+<div class="two"><button id="full">Bank is fully charged</button><button id="pwr"></button></div>
+<div class="two"><label>Power bank size, mAh<input type="number" id="mah" inputmode="numeric" min="1000" step="1000"></label><label>Bank's own % right now<span class="in"><input type="number" id="pct" inputmode="numeric" min="0" max="100" placeholder="72"><button id="fix">Set</button></span></label></div>
+<div class="chips"><button id="cold">Out in the cold</button></div>
+<p class="mut">The panel can't report its battery, so this is an estimate. Enter your bank's real % after an hour or two and it learns your actual draw.</p>
+<button class="link" id="alt">Animations not moving on the panel?</button>
+</section>
+<p id="msg" role="status"></p>
+<footer id="foot"><button id="add">Add to set</button><button class="main" id="go"><span></span><b></b></button></footer>
 </main>
-
-<script>
-{
-const $ = (id) => document.getElementById(id);
-const W = 64, H = 32;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const hex = (u) => [...u].map((b) => b.toString(16).padStart(2, '0')).join('');
-
-// ---------- wire format (service A950) ----------
-const uuid = (s) => `0000${s}-0000-1000-8000-00805f9b34fb`;
-const u16 = (n) => [(n >> 8) & 255, n & 255];
-const u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
-const join = (...parts) => { const o = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let i = 0; for (const p of parts) { o.set(p, i); i += p.length; } return o; };
-function crc32c(d) { let c = 0xffffffff; for (const b of d) { c ^= b; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0x82f63b78 : c >>> 1; } return (c ^ 0xffffffff) >>> 0; }
-function frame(cmd, data) { const b = join([0x54, cmd, ...u16(data.length + 2)], data); let s = 0; for (const v of b) s += v; return join(b, u16(s & 0xffff)); }
-// tail = the 14 header bytes after x, y, width, height
-function program(w, h, tail, content) { const part = join([0, 0, 0, 0, ...u16(w), ...u16(h)], tail, content), id = crc32c(part); return { id, bytes: join(u32(id), [1, 0, 0, 0], new Uint8Array(16), part) }; }
-const tail = (type, frames, residence) => [0, 0, 0, type, ...u16(frames), 0, 0, residence, 0, 100, 0, 0, 0];
-const CAP_GIF_TAIL = [0, 0, 0, 6, 0, 1, 0, 0x64, 4, 0, 0, 0x64, 0, 0];
-
-// ---------- pictures ----------
-const DIGITS = { 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111' };
-const PAL = [[0, 0, 0], [255, 255, 255], [255, 0, 0], [0, 255, 0], [0, 0, 255], [0, 220, 255], [255, 0, 200], [255, 170, 0]];
-// Red, green, blue and white corners prove the size, direction and color order in one look.
-function art(n, step, w = W, h = H) {
-  const px = new Uint8Array(w * h), box = (x, y, a, b, c) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (i >= 0 && j >= 0 && i < w && j < h) px[j * w + i] = c; };
-  box(0, 0, 6, 6, 2); box(w - 6, 0, 6, 6, 3); box(0, h - 6, 6, 6, 4); box(w - 6, h - 6, 6, 6, 1);
-  const s = 4, x0 = (w - 3 * s) >> 1, y0 = (h - 5 * s) >> 1;
-  [...DIGITS[n]].forEach((v, i) => v === '1' && box(x0 + (i % 3) * s, y0 + ((i / 3) | 0) * s, s, s, 5 + (n % 3)));
-  if (step != null) box(8 + step * 6, h - 3, 6, 3, 6);
-  return px;
-}
-const PACK = {
-  '888': (p) => p, '565': ([r, g, b]) => [(r & 0xf8) | (g >> 5), ((g & 0x1c) << 3) | (b >> 3)], '332': ([r, g, b]) => [(r & 0xe0) | ((g & 0xe0) >> 3) | ((b & 0xc0) >> 6)],
-};
-const pack = (px, fmt) => { const t = PAL.map(PACK[fmt]), o = []; for (const v of px) o.push(...t[v]); return Uint8Array.from(o); };
-
-function lzw(px, min) {
-  const clear = 1 << min, out = []; let acc = 0, n = 0, size = min + 1, next = clear + 2, dict = new Map(), cur = px[0];
-  const put = (c) => { acc |= c << n; n += size; while (n > 7) { out.push(acc & 255); acc >>>= 8; n -= 8; } };
-  put(clear);
-  for (let i = 1; i < px.length; i++) {
-    const key = cur * 256 + px[i];
-    if (dict.has(key)) { cur = dict.get(key); continue; }
-    put(cur);
-    if (next < 4096) { dict.set(key, next); if (next === 1 << size && size < 12) size++; next++; } else { put(clear); dict = new Map(); size = min + 1; next = clear + 2; }
-    cur = px[i];
-  }
-  put(cur); put(clear + 1); if (n) out.push(acc & 255);
-  return out;
-}
-function gif(frames, w, h, delay) {
-  const le = (n) => [n & 255, n >> 8], b = [...'GIF89a'].map((c) => c.charCodeAt(0));
-  b.push(...le(w), ...le(h), 0xa2, 0, 0, ...PAL.flat(), 0x21, 0xff, 11, ...[...'NETSCAPE2.0'].map((c) => c.charCodeAt(0)), 3, 1, 0, 0, 0);
-  for (const f of frames) {
-    b.push(0x21, 0xf9, 4, 4, ...le(delay), 0, 0, 0x2c, 0, 0, 0, 0, ...le(w), ...le(h), 0, 3);
-    const d = lzw(f, 3); for (let i = 0; i < d.length; i += 255) { const c = d.slice(i, i + 255); b.push(c.length, ...c); } b.push(0);
-  }
-  b.push(0x3b); return Uint8Array.from(b);
-}
-
-// ---------- tests ----------
-const steps = [0, 1, 2, 3, 4, 5, 6, 7];
-const still = (n, fmt, w = W, h = H) => program(w, h, tail(1, 1, 5), pack(art(n, null, w, h), fmt));
-const TESTS = [
-  { key: 'builtin', make: () => program(W, H, tail(5, 1, 0), [0, 0, 0, 0, 0, 0, 0, 1]) },
-  { key: 'still888', group: 'still', fmt: '888', make: () => still(2, '888') },
-  { key: 'still565', group: 'still', fmt: '565', make: () => still(3, '565') },
-  { key: 'still332', group: 'still', fmt: '332', make: () => still(4, '332') },
-  { key: 'gif', group: 'gif', moves: true, make: () => program(W, H, tail(6, 1, 5), gif(steps.map((s) => art(5, s)), W, H, 15)) },
-  { key: 'gifcap', group: 'gif', moves: true, make: () => program(W, H, CAP_GIF_TAIL, gif(steps.map((s) => art(6, s)), W, H, 15)) },
-  { key: 'frames', moves: true, make: () => { const f = goodStill() || '888', c = [2, 5].map((s) => join(pack(art(7, s), f), [0, 1])); return program(W, H, tail(2, 2, 20), join(...c)); } },
-  { key: 'tall888', group: 'still', fmt: '888', w: H, h: W, make: () => still(8, '888', H, W) },
-];
-const res = {};            // key -> {seen, chunk, note}
-const goodStill = () => TESTS.find((t) => t.group === 'still' && !t.w && res[t.key]?.seen === 'right')?.fmt;
-// Once one format in a group looks right, the rest of that group can be skipped.
-const wanted = (t) => !res[t.key] && !(t.group && TESTS.some((o) => o.group === t.group && res[o.key]?.seen === 'right'));
-
-// ---------- Bluetooth ----------
-const B = { dev: null, wait: null, ctl: null, bulk: null, size: 170, info: [] };
-class PanelError extends Error { constructor(m, kind) { super(m); this.kind = kind; } }
-function onNote(e) {
-  const v = e.target.value, d = new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice(), w = B.wait;
-  if (w && d[0] === 0x54 && d[1] === w.cmd) { B.wait = null; clearTimeout(w.t); w.ok(d); }
-}
-function ask(ch, cmd, data, ms) {
-  return new Promise((ok, no) => {
-    const w = B.wait = { cmd, ok, no, t: setTimeout(() => { if (B.wait === w) B.wait = null; no(new PanelError(`no answer to ${cmd.toString(16)}`, 'lost')); }, ms) };
-    const f = frame(cmd, data), send = ch.writeValueWithoutResponse ? ch.writeValueWithoutResponse(f) : ch.writeValue(f);
-    Promise.resolve(send).catch((e) => { clearTimeout(w.t); if (B.wait === w) B.wait = null; no(new PanelError(e.message || String(e), 'lost')); });
-  });
-}
-const live = () => !!B.dev?.gatt.connected && !!B.ctl;
-function onDrop() { B.ctl = null; const w = B.wait; B.wait = null; if (w) { clearTimeout(w.t); w.no(new PanelError('panel disconnected', 'lost')); } $('state').textContent = 'Not connected'; }
-async function open() {
-  $('state').textContent = 'Connecting…';
-  const svc = await (await B.dev.gatt.connect()).getPrimaryService(uuid('a950'));
-  const ctl = await svc.getCharacteristic(uuid('a951')), bulk = await svc.getCharacteristic(uuid('a952')), note = await svc.getCharacteristic(uuid('a953'));
-  if (B.note !== note) { note.addEventListener('characteristicvaluechanged', onNote); B.note = note; }
-  await note.startNotifications();
-  const hello = await ask(ctl, 0x0d, [0], 3000), pw = await ask(ctl, 0x0f, [0, 0, 0, 0, 0, 0], 3000);
-  B.ctl = ctl; B.bulk = bulk;
-  B.info = [`hello ${hex(hello)}`, `pw ${hex(pw)}`];
-  try { B.info.push(`query ${hex(await ask(ctl, 0x10, [0], 1500))}`); } catch { B.info.push('query none'); }
-  $('state').textContent = B.dev.name || 'Connected';
-}
-async function pick(all) {
-  const opt = { optionalServices: [uuid('a950')], optionalManufacturerData: [0x5400, 0x5401, 0x5402] };
-  const dev = await navigator.bluetooth.requestDevice(all ? { ...opt, acceptAllDevices: true } : { ...opt, filters: [{ namePrefix: 'iledcolor' }, { namePrefix: 'iledeyes' }] });
-  if (B.dev !== dev) dev.addEventListener('gattserverdisconnected', onDrop);
-  B.dev = dev; await open();
-}
-async function upload(p, size, onProgress) {
-  const st = (await ask(B.ctl, 0x06, [...u32(p.id), ...u32(p.bytes.length), 0, 0, 0], 4000))[4];
-  if (st === 3) return 'already stored';
-  if (st === 2) throw new PanelError('panel storage is full', 'refused');
-  if (st !== 1) throw new PanelError(`start refused (${st})`, 'refused');
-  for (let off = 0, seq = 0; off < p.bytes.length; off += size, seq++) {
-    const c = p.bytes.subarray(off, off + size), a = await ask(B.bulk, 0x00, join(u32(seq), u16(c.length), c), 3000);
-    if (a[8] !== 1) throw new PanelError(`piece ${seq} refused (${a[8]})`, 'refused');
-    onProgress(Math.min(1, (off + size) / p.bytes.length));
-  }
-  const end = (await ask(B.bulk, 0x01, [1], 8000))[4];
-  if (end !== 1) throw new PanelError(`finish refused (${end})`, 'refused');
-  return 'accepted';
-}
-async function deliver(p, onProgress) {
-  for (;;) {
-    try { if (!live()) await open(); return await upload(p, B.size, onProgress); }
-    catch (e) {
-      const smaller = { 170: 100, 100: 20 }[B.size];
-      if (e.kind !== 'lost' || !smaller) throw e;
-      B.size = smaller; onProgress(0); try { B.dev.gatt.disconnect(); } catch { /* already closed */ } B.ctl = null; await sleep(800);
-    }
-  }
-}
-
-// ---------- screen ----------
-let shown = null, tick = 0;
-function drawLed() {
-  const c = $('led'), k = 10, g = c.getContext('2d'), w = shown?.w || W, h = shown?.h || H;
-  c.width = W * k; c.height = H * k; g.fillStyle = '#070707'; g.fillRect(0, 0, c.width, c.height);
-  const n = shown ? TESTS.indexOf(shown) + 1 : 0, px = n > 1 ? art(n, shown.moves ? tick % 8 : null, w, h) : null, s = Math.min(W / w, H / h) * k, ox = (c.width - w * s) / 2;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let col = px && px[y * w + x] ? `rgb(${PAL[px[y * w + x]]})` : '#1b1b1b';
-    if (!px) { const v = Math.sin(x / 5 + tick / 3) * 7 + 16 - y; if (Math.abs(v) < 2.2) col = `hsl(${(x * 4 + tick * 6) % 360} 90% 58%)`; }
-    g.fillStyle = col; g.beginPath(); g.arc(ox + (x + 0.5) * s, (y + 0.5) * s, s * 0.38, 0, 7); g.fill();
-  }
-}
-function dots(now) { $('dots').innerHTML = TESTS.map((t) => `<i class="${t === now ? 'now' : res[t.key] ? (res[t.key].seen === 'right' || res[t.key].seen === 'off' ? 'ok' : 'bad') : ''}"></i>`).join(''); }
-function screen(head, text, buttons = []) {
-  $('head').textContent = head; $('text').textContent = text; $('acts').replaceChildren(...buttons.map(([label, fn, cls]) => { const b = document.createElement('button'); b.textContent = label; b.className = cls || ''; b.onclick = fn; return b; }));
-}
-const fail = (e) => (e?.name === 'NotFoundError' ? 'No panel was picked. Turn it on, close iLEDColor, and try again.' : `The connection didn't work: ${e?.message || e}`);
-function start(msg) {
-  shown = null; dots();
-  if (!navigator.bluetooth) return screen('Open this in Bluefy', "This browser can't use Bluetooth. On an iPhone, install the free Bluefy app and open this same address there.");
-  const go = (all) => async () => { screen('Connecting…', 'Pick the name that matches the code on your panel.'); try { await pick(all); next(); } catch (e) { start(fail(e)); } };
-  screen('Connect your panel', msg || 'Turn the panel on and close iLEDColor first. Each test sends one picture, then asks what you see.', [['Connect', go(false), 'main'], ["My panel isn't in the list", go(true), 'link']]);
-}
-async function next() {
-  const t = TESTS.find(wanted); if (!t) return finish();
-  const n = TESTS.indexOf(t) + 1; shown = t; dots(t); $('bar').hidden = false; $('bar').firstChild.style.width = '0';
-  screen(`Sending test ${n}`, 'Keep this page open.');
-  let note;
-  try { note = await deliver(t.make(), (f) => ($('bar').firstChild.style.width = f * 100 + '%')); }
-  catch (e) {
-    $('bar').hidden = true;
-    if (e.kind === 'refused') { res[t.key] = { seen: 'refused', chunk: B.size, note: e.message }; if (/full/.test(e.message)) return finish(); return next(); }
-    B.size = 170;
-    return screen('Lost the connection', `Turn the panel off and on, wait for its code, then try again. (${e.message})`, [['Try again', next, 'main'], ['Skip this test', () => { res[t.key] = { seen: 'lost', chunk: B.size, note: e.message }; next(); }], ['See results', finish, 'link']]);
-  }
-  $('bar').hidden = true; await sleep(700);
-  const say = (seen) => () => { res[t.key] = { seen, chunk: B.size, note }; next(); };
-  if (n === 1) screen('Is anything playing?', 'This one is an animation already stored in the panel, so it can be anything except the code.', [['Yes, something is playing', say('right'), 'main'], ['No, just the code or blank', say('no')]]);
-  else screen(`Do you see a ${n}?`, t.moves ? 'Look for the number, four colored corners, and movement along the bottom.' : 'Compare it with the picture above: red, green, blue and white corners.', [['Yes, it matches', say('right'), 'main'], ['Something shows, but it looks wrong', say('off')], ['No, just the code or blank', say('no')]]);
-}
-function report() {
-  return ['Panel test v1', `name ${B.dev?.name || '?'} | ${B.info.join(' | ')}`, ...TESTS.map((t, i) => `${i + 1} ${t.key}: ${res[t.key] ? `${res[t.key].seen} (${res[t.key].note}, ${res[t.key].chunk})` : 'skipped'}`)].join('\n');
-}
-function finish() {
-  shown = null; dots(); $('bar').hidden = true;
-  const full = Object.values(res).some((r) => /full/.test(r.note)), st = goodStill() || res.tall888?.seen === 'right', mv = ['gif', 'gifcap', 'frames'].some((k) => res[k]?.seen === 'right');
-  $('out').hidden = false; $('out').value = report();
-  screen(full ? 'The panel is full' : st && mv ? 'Pictures and animation both work' : st || mv ? 'Partly working' : 'Nothing matched yet', full ? 'Delete a few saved pictures in iLEDColor, then run this again.' : 'Copy these results and paste them into the chat.', [
-    ['Copy results', async (e) => { const b = e.target; try { await navigator.clipboard.writeText($('out').value); b.textContent = 'Copied'; } catch { $('out').focus(); $('out').select(); b.textContent = 'Selected. Tap Copy above it'; } }, 'main'],
-    ['Run it again', () => { for (const k in res) delete res[k]; $('out').hidden = true; live() ? next() : start(); }]]);
-}
-start(); drawLed();
-if (!matchMedia('(prefers-reduced-motion:reduce)').matches) setInterval(() => { tick++; drawLed(); }, 150);
-self.__t = { frame, program, tail, TESTS, hex, B, res };
-}
-</script>
+<script src="looks.js?v=1"></script>
+<script src="panel.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>
