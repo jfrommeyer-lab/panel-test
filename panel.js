@@ -97,7 +97,10 @@ const Panel = {
   },
   dropped() { this.ctl = null; const w = this.wait; this.wait = null; if (w) { clearTimeout(w.t); w.no(new PanelError('The panel disconnected.', 'lost')); } this.onState(); },
   async pick(all) {
-    const o = { optionalServices: [uuid('a950')] }, dev = await navigator.bluetooth.requestDevice(all ? { ...o, acceptAllDevices: true } : { ...o, filters: [{ namePrefix: 'iledcolor' }, { namePrefix: 'iledeyes' }] });
+    const o = { optionalServices: [uuid('a950')] }, t = Date.now(); let dev;
+    // Bluefy can reject with a bare number instead of an error, so name the step. A rejection within a second means no list ever opened.
+    try { dev = await navigator.bluetooth.requestDevice(all ? { ...o, acceptAllDevices: true } : { ...o, filters: ['iledcolor', 'iLEDColor', 'iledeyes', 'iLedEyes'].map((namePrefix) => ({ namePrefix })) }); if (!dev) throw 'none'; }
+    catch (e) { const code = typeof e === 'object' ? e?.name || e?.code || '' : e; throw new PanelError(String(code || 'unknown'), Date.now() - t < 1000 ? 'nolist' : 'nopick'); }
     if (dev !== this.dev) dev.addEventListener('gattserverdisconnected', () => dev === this.dev && this.dropped()); this.dev = dev; await this.open();
   },
   // A phone will wait forever for a panel that is off, so every step has a time limit, and a failed try lets go of the panel.
